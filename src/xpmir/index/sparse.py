@@ -361,11 +361,45 @@ class SparseRetriever(Retriever, Generic[InputType]):
     """Whether the index should be fully loaded in memory (otherwise, uses
     virtual memory)"""
 
+    def _check_memory_for_index(self):
+        """Warn if the index is not loaded in memory and available memory
+        seems too small for efficient mmap access."""
+        if self.in_memory:
+            return
+
+        # Compute index size on disk
+        index_path = getattr(self.index, "index_path", None)
+        if index_path is None:
+            return
+
+        try:
+            index_size = sum(
+                f.stat().st_size for f in Path(index_path).rglob("*") if f.is_file()
+            )
+        except OSError:
+            return
+
+        mem = available_memory()
+        if mem <= 0:
+            return
+
+        margin = 1.2  # 20% headroom
+        if index_size * margin > mem:
+            logger.warning(
+                "Index size (%.1f GiB) exceeds available memory (%.1f GiB). "
+                "Memory-mapped access will likely be very slow "
+                "(especially on network filesystems like Lustre). "
+                "Consider setting in_memory=True in your retrieval configuration.",
+                index_size / (1024**3),
+                mem / (1024**3),
+            )
+
     def initialize(self):
         super().initialize()
         logger.info("Initializing the encoder")
         self.encoder.initialize()
         logger.info("Initializing the index (in-memory: %s)", self.in_memory)
+        self._check_memory_for_index()
         self.index.initialize(self.in_memory)
 
         logger.info("Moving everything to Fabric")

@@ -515,7 +515,7 @@ elif True:
         scores, idx = _fused_sparton_fwd_with_indices(hidden, embed, bias, mask)
         return scores, idx
 
-    @_fused_sparton_fwd_op.register_fake
+    @torch.library.register_fake("sparton::fused_sparton_fwd")
     def _fused_sparton_fwd_fake(hidden, embed, bias, mask):
         B, S, D = hidden.shape
         V, _ = embed.shape
@@ -550,7 +550,7 @@ elif True:
         )
         return hidden_grad, embed_grad, bias_grad
 
-    @_fused_sparton_bwd_op.register_fake
+    @torch.library.register_fake("sparton::fused_sparton_bwd")
     def _fused_sparton_bwd_fake(
         grad_out, max_scores, max_idx, hidden, embed, bias, mask
     ):
@@ -572,7 +572,9 @@ elif True:
         )
         return hidden_g, embed_g, bias_g, None
 
-    _fused_sparton_fwd_op.register_autograd(_backward, setup_context=_setup_context)
+    torch.library.register_autograd(
+        "sparton::fused_sparton_fwd", _backward, setup_context=_setup_context
+    )
 
     # -------------------------------------------------------------------
     # Public API
