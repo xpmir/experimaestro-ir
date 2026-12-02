@@ -9,6 +9,7 @@ Trainer
 -------
 
 .. autoxpmconfig:: xpmir.letor.trainers.batchwise.BatchwiseTrainer
+.. autoxpmconfig:: xpmir.letor.trainers.batchwise.ListwiseBatchwiseTrainer
 
 Samplers
 --------

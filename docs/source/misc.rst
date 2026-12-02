@@ -70,3 +70,5 @@ for pairwise distillation).
 .. autoxpmconfig:: xpmir.letor.distillation.listwise.ListwiseHingeLoss
 .. autoxpmconfig:: xpmir.letor.distillation.samplers.DistillationListwiseSampler
 .. autoxpmconfig:: xpmir.letor.distillation.samplers.DistillationNegativesSampler
+.. autoxpmconfig:: xpmir.letor.distillation.samplers.HardNegativesSampler
+.. autoxpmconfig:: xpmir.letor.distillation.samplers.InterleavedSampler

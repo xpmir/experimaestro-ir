@@ -96,3 +96,56 @@ class BatchwiseTrainer(LossTrainer):
         self.lossfn.process(
             batch_scores, batch.relevances.to(batch_scores.device), self.context
         )
+
+
+def listwise_batchwise_collate(samples: List) -> BatchwiseInputs:
+    """Collate listwise samples (one positive and hard negatives per query)
+    into a ProductItems batch, with in-batch negatives.
+
+    The documents of all the samples are scored against all the queries.
+    A document is relevant to a query only if it belongs to the query's
+    sample and has a positive score (label); the documents of the other
+    samples are in-batch negatives.
+    """
+    batch = ProductItems()
+    labels = []
+    for sample in samples:
+        batch.add_topics(sample.query)
+        batch.add_documents(*[doc.document for doc in sample.documents])
+        labels.append([float(doc.score > 0) for doc in sample.documents])
+
+    relevances = torch.zeros(len(samples), sum(len(row) for row in labels))
+    offset = 0
+    for ix, row in enumerate(labels):
+        relevances[ix, offset : offset + len(row)] = torch.tensor(row)
+        offset += len(row)
+
+    batch.set_relevances(relevances)
+    return BatchwiseInputs(records=batch, tokenized_records=None)
+
+
+class ListwiseBatchwiseTrainer(BatchwiseTrainer):
+    """Batchwise trainer for listwise samples (hard negatives + in-batch
+    negatives)
+
+    The sampler yields
+    :class:`~datamaestro_ir.data.distillation.ListwiseDistillationSample`
+    whose documents are scored with relevance labels (e.g.
+    :class:`~xpmir.letor.distillation.samplers.HardNegativesSampler`). Each
+    query is scored against the documents of all the samples of the batch.
+    """
+
+    @initializer
+    def initialize(
+        self,
+        random: np.random.RandomState,
+        context: TrainerContext,
+    ):
+        LossTrainer.initialize(self, random, context)
+        self.lossfn.initialize(context)
+
+        dataset = self.sampler.as_dataset()
+        collate_fn = wrap_collate_with_tokenizer(
+            self.model, listwise_batchwise_collate, log=logger
+        )
+        self._create_dataloader(dataset, collate_fn=collate_fn)

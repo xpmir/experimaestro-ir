@@ -20,6 +20,8 @@ from xpmir.letor.distillation.samplers import (
     DistillationNegativesSampler,
     DistillationListwiseSampler,
     DistillationPairwiseSampler,
+    HardNegativesSampler,
+    InterleavedSampler,
 )
 from xpmir.letor.samplers.adapters import SamplerAdapter
 from xpmir.letor.processors import StoreHydrator
@@ -209,6 +211,57 @@ def msmarco_colbertv2_annotated(passages_per_query: int) -> SamplerAdapter:
     )
 
     return SamplerAdapter.C(sampler=raw_sampler, processors=[hydrator])
+
+
+# Number of (query, positive) rows of each source of
+# lightonai/embeddings-fine-tuning (before filtering)
+LIGHTON_FINE_TUNING_SOURCES = {
+    "fever": 140_082,
+    "fiqa": 14_166,
+    "hotpotqa": 170_000,
+    "msmarco": 532_751,
+    "nq": 152_145,
+    "squadv2": 130_255,
+    "trivia": 741_436,
+}
+
+
+@lru_cache
+def lighton_embeddings_fine_tuning(
+    num_negatives: int = 7,
+    sources: tuple[str, ...] = tuple(LIGHTON_FINE_TUNING_SOURCES),
+) -> InterleavedSampler:
+    """LightOn embeddings-fine-tuning (DenseOn / LateOn / SPARSEUP fine-tuning)
+
+    For each source, samples one positive and ``num_negatives`` hard
+    negatives (among the 50 kept by the dataset card nv-retrieve filtering),
+    with binary labels (for
+    :class:`~xpmir.letor.distillation.listwise.ListwiseInfoNCE`); sources
+    are interleaved proportionally to their size.
+
+    https://huggingface.co/datasets/lightonai/embeddings-fine-tuning
+    """
+    samplers = []
+    for name in sources:
+        prefix = f"ai.lighton.embeddings_fine_tuning.{name}"
+        hydrator = StoreHydrator.C(
+            documentstore=prepare_dataset(f"{prefix}.documents"),
+            querystore=MemoryTopicStore.C(topics=prepare_dataset(f"{prefix}.queries")),
+        )
+        samplers.append(
+            SamplerAdapter.C(
+                sampler=HardNegativesSampler.C(
+                    samples=prepare_dataset(f"{prefix}.samples"),
+                    num_negatives=num_negatives,
+                ),
+                processors=[hydrator],
+            )
+        )
+
+    return InterleavedSampler.C(
+        samplers=samplers,
+        weights=[float(LIGHTON_FINE_TUNING_SOURCES[name]) for name in sources],
+    )
 
 
 @lru_cache
