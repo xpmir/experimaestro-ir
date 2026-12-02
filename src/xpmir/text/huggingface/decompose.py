@@ -46,7 +46,8 @@ def decompose_mlm_model(model):
     the MLM head's intermediate layers, and the decoder is the final
     ``nn.Linear`` projecting to ``vocab_size``.
 
-    Supported architectures: bert, distilbert, roberta, xlm-roberta.
+    Supported architectures: bert, distilbert, roberta, xlm-roberta,
+    modernbert (incl. Ettin).
 
     Returns:
         Tuple[nn.Module, nn.Module, nn.Linear]
@@ -65,9 +66,14 @@ def decompose_mlm_model(model):
         backbone = model.roberta
         transform = _RobertaMLMTransform(model.lm_head)
         decoder = model.lm_head.decoder
+    elif model_type == "modernbert":
+        # ModernBertPredictionHead: dense -> act -> norm
+        backbone = model.model
+        transform = model.head
+        decoder = model.decoder
     else:
         raise ValueError(
             f"decompose_mlm_model does not support model_type={model_type!r}. "
-            "Supported: bert, distilbert, roberta, xlm-roberta."
+            "Supported: bert, distilbert, roberta, xlm-roberta, modernbert."
         )
     return backbone, transform, decoder
