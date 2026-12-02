@@ -3,8 +3,6 @@
 import itertools
 
 import numpy as np
-import pyarrow as pa
-import pyarrow.parquet as pq
 import pytest
 
 from datamaestro_ir.data.base import IDRecord
@@ -18,7 +16,13 @@ from xpmir.letor.distillation.samplers import (
 from xpmir.rankers import ScoredDocument
 from xpm_torch.datasets import IndexedDataset, InfiniteDataset
 
+pa = pytest.importorskip("pyarrow")
+pq = pytest.importorskip("pyarrow.parquet")
 lighton = pytest.importorskip("datamaestro_ir.data.lighton")
+if not hasattr(lighton, "EmbeddingsFineTuningSamples"):
+    pytest.skip(
+        "datamaestro-ir without embeddings-fine-tuning", allow_module_level=True
+    )
 
 
 @pytest.fixture

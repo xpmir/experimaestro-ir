@@ -72,6 +72,7 @@ test = [
     "experimaestro-ir[neural]",
     "pytest",
     "faiss-cpu",
+    "pyarrow",
     "ruff>=0.14",
     "transformers",
 ]

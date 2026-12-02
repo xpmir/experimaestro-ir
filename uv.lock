@@ -710,8 +710,8 @@ wheels = [
 
 [[package]]
 name = "datamaestro-ir"
-version = "0.6.1.dev1"
-source = { git = "https://github.com/xpmir/datamaestro_ir?branch=main#c91f3a5a42e7cfa792b2822eb172c14b161434ab" }
+version = "0.6.1.dev2"
+source = { git = "https://github.com/xpmir/datamaestro_ir?branch=main#ea0bbe991bfcac32a0bd5d83ccc3d87a86be9db1" }
 dependencies = [
     { name = "attrs" },
     { name = "datamaestro" },
@@ -899,6 +899,7 @@ test = [
     { name = "faiss-cpu" },
     { name = "mock" },
     { name = "myst-parser" },
+    { name = "pyarrow" },
     { name = "pytest" },
     { name = "ruff" },
     { name = "sphinx" },
@@ -961,6 +962,7 @@ test = [
     { name = "faiss-cpu" },
     { name = "mock" },
     { name = "myst-parser" },
+    { name = "pyarrow" },
     { name = "pytest" },
     { name = "ruff", specifier = ">=0.14" },
     { name = "sphinx", specifier = ">6" },
